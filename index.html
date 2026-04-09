@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FABRIC | Luxe Design OS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:italic&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: 
+                linear-gradient(rgba(245, 242, 235, 0.97), rgba(245, 242, 235, 0.97)),
+                repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.05) 4px, transparent 5px),
+                #f5f2eb;
+        }
+
+        .font-serif-italic { font-family: 'Instrument Serif', serif; font-style: italic; }
+
+        .wood-sidebar {
+            background: 
+                linear-gradient(rgba(45, 34, 25, 0.85), rgba(30, 20, 15, 0.98)),
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 2px, transparent 40px),
+                #2d2219;
+            box-shadow: 25px 0 50px rgba(0,0,0,0.3);
+        }
+
+        .silk-card {
+            background: linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(252,252,252,0.95) 100%);
+            transform-style: preserve-3d;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .silk-card:hover {
+            transform: scale(1.02) translateY(-5px);
+            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.15);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotateX(2deg); }
+            50% { transform: translateY(-15px) rotateX(-1deg); }
+        }
+
+        .animate-float {
+            animation: float 8s ease-in-out infinite;
+        }
+
+        /* Intense Detail Zoom */
+        .zoom-img-container {
+            overflow: hidden;
+            border-radius: 2rem;
+            position: relative;
+            cursor: zoom-in;
+        }
+        .zoom-img-container img {
+            transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+            transform-origin: center;
+        }
+        .zoom-img-container:hover img {
+            transform: scale(1.6); /* Increased zoom for detail-obsessed UI */
+        }
+
+        .magnify-active img:hover {
+            transform: scale(2.5) !important; /* Extreme zoom for fabric inspection */
+        }
+
+        .spinner {
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 2px solid #fbbf24;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+    </style>
+
+    <script>
+        const apiKey = ""; 
+
+        function fashionApp() {
+            return {
+                tab: 'dashboard',
+                sidebarOpen: false,
+                notification: '',
+                aiPlan: '',
+                trendInsight: 'Initiating orbital scan...',
+                loadingOracle: false,
+                loadingTrend: false,
+                loadingDesign: false,
+                designPrompt: '',
+                generatedImage: null,
+                technicalSpec: '',
+                magnifyMode: false,
+                selectedDrape: 'Silk',
+                lookbook: [
+                    { id: 1, img: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&q=80&w=800', title: 'Solar Flare' },
+                    { id: 2, img: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=800', title: 'Neo-Classical' },
+                    { id: 3, img: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&q=80&w=800', title: 'Ether Silk' },
+                    { id: 4, img: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&q=80&w=800', title: 'Basalt Drape' }
+                ],
+                projects: [
+                    {n:'Midnight Silk Gown', v:82, status: 'Final Fitting', deadline: 'Oct 12'}, 
+                    {n:'Desert Linen Blazer', v:45, status: 'Drafting', deadline: 'Nov 05'}, 
+                    {n:'Velvet Cape', v:15, status: 'Material Sourcing', deadline: 'Dec 15'}
+                ],
+                inventory: [
+                    {n:'Mulberry Silk', q:'145m', c:72, hex: '#f8f1e7', img: 'https://images.unsplash.com/photo-1606136894084-297f642646f9?auto=format&fit=crop&q=80&w=300'}, 
+                    {n:'Vicuna Wool', q:'12m', c:1350, hex: '#9d744a', img: 'https://images.unsplash.com/photo-1590424670836-391e98826707?auto=format&fit=crop&q=80&w=300'}, 
+                    {n:'Cyber Mesh', q:'40m', c:210, hex: '#2a2a2a', img: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&q=80&w=300'},
+                    {n:'Silver Rivets', q:'2000pc', c:0.50, hex: '#c0c0c0', img: 'https://images.unsplash.com/photo-1582231542301-443f07a6f903?auto=format&fit=crop&q=80&w=300'}
+                ],
+
+                showNotify(msg) {
+                    this.notification = msg;
+                    setTimeout(() => this.notification = '', 4500);
+                },
+
+                async geminiRequest(prompt, systemInstruction) {
+                    let retries = 0;
+                    const maxRetries = 5;
+                    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                    
+                    while (retries < maxRetries) {
+                        try {
+                            const response = await fetch(endpoint, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    contents: [{ parts: [{ text: prompt }] }],
+                                    systemInstruction: { parts: [{ text: systemInstruction }] }
+                                })
+                            });
+                            const data = await response.json();
+                            if (data.error) throw new Error(data.error.message);
+                            return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                        } catch (err) {
+                            retries++;
+                            await new Promise(r => setTimeout(r, Math.pow(2, retries) * 1000));
+                        }
+                    }
+                    throw new Error("API Connection Failed");
+                },
+
+                async consultOracle() {
+                    this.loadingOracle = true;
+                    try {
+                        const result = await this.geminiRequest(
+                            `Analyze these projects: ${this.projects.map(p => p.n).join(', ')}. Give a sharp, luxury fashion market insight in 1 sentence. Use high-fashion vocabulary.`,
+                            "You are a luxury fashion market strategist."
+                        );
+                        this.aiPlan = `"${result}"`;
+                        this.showNotify("Oracle Vision Received ✨");
+                    } catch (e) {
+                        this.showNotify("Oracle offline.");
+                    } finally {
+                        this.loadingOracle = false;
+                    }
+                },
+
+                async scanTrends() {
+                    this.loadingTrend = true;
+                    try {
+                        this.trendInsight = await this.geminiRequest(
+                            "What is a niche, avant-garde fashion trend emerging today? 10 words max.",
+                            "You are a world-class trend forecaster."
+                        );
+                    } catch(e) {
+                        this.trendInsight = "Hyper-structural silhouettes emerging...";
+                    } finally {
+                        this.loadingTrend = false;
+                    }
+                },
+
+                async buyMaterial(item) {
+                    this.showNotify(`Consulting Logistics for ${item.n}...`);
+                    try {
+                        const info = await this.geminiRequest(
+                            `Provide a short logistics update for ${item.n}. Mention rarity and a shipping timeframe. 1 sentence.`,
+                            "You are a luxury supply chain coordinator."
+                        );
+                        this.showNotify(info);
+                    } catch (e) {
+                        this.showNotify("Supply chain data unavailable.");
+                    }
+                },
+
+                async manifestDesign() {
+                    if (!this.designPrompt) {
+                        this.showNotify("A blueprint requires a vision.");
+                        return;
+                    }
+                    this.loadingDesign = true;
+                    this.generatedImage = null;
+                    this.technicalSpec = '';
+
+                    try {
+                        const imgEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+                        const imgRes = await fetch(imgEndpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                instances: [{ 
+                                    prompt: `Close-up high-fashion luxury garment detail: ${this.designPrompt}. Textural, editorial photography, soft dramatic lighting.` 
+                                }],
+                                parameters: { sampleCount: 1 }
+                            })
+                        });
+                        const imgData = await imgRes.json();
+                        
+                        if (imgData.predictions?.[0]?.bytesBase64Encoded) {
+                            this.generatedImage = `data:image/png;base64,${imgData.predictions[0].bytesBase64Encoded}`;
+                            this.technicalSpec = await this.geminiRequest(
+                                `Provide a 1-sentence technical fabrication note for: ${this.designPrompt}.`,
+                                "You are a senior technical designer."
+                            );
+                            this.showNotify("Design Manifested ✨");
+                        } else {
+                            throw new Error("No image data");
+                        }
+                    } catch (e) {
+                        this.showNotify("Vision manifestation failed.");
+                    } finally {
+                        this.loadingDesign = false;
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body x-data="fashionApp()" x-init="scanTrends()">
+
+    <div class="flex h-screen overflow-hidden relative">
+        
+        <!-- Sidebar -->
+        <aside 
+            :class="sidebarOpen ? 'translate-x-0 w-full lg:w-80' : '-translate-x-full lg:translate-x-0 lg:w-28'"
+            class="fixed lg:relative inset-y-0 left-0 z-50 transition-all duration-700 ease-in-out flex flex-col wood-sidebar border-r border-black/40"
+        >
+            <div class="p-10 flex items-center justify-between lg:justify-center">
+                <div @click="tab = 'dashboard'" class="bg-amber-400 p-4 rounded-3xl text-slate-900 shadow-xl group cursor-pointer hover:rotate-6 transition-transform">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v2M9 4h6M8 8c0-2 1-3 4-3s4 1 4 3v5c0 2-1 4-3 5h-2c-2-1-3-3-3-5V8z" /><path d="M12 18v4M9 22h6" /></svg>
+                </div>
+                <button @click="sidebarOpen = false" class="lg:hidden text-amber-50">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <nav class="flex-1 px-6 space-y-8 mt-12">
+                <template x-for="item in [
+                    {id: 'dashboard', label: 'Gallery', icon: 'M4 6h16M4 12h16M4 18h16'},
+                    {id: 'studio', label: 'Atelier', icon: 'M13 10V3L4 14h7v7l9-11h-7z'},
+                    {id: 'inventory', label: 'Stock', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'}
+                ]">
+                    <button 
+                        @click="tab = item.id; if(window.innerWidth < 1024) sidebarOpen = false"
+                        :class="tab === item.id ? 'bg-amber-400/20 text-amber-400' : 'text-amber-50/20'"
+                        class="w-full flex flex-col items-center gap-2 py-5 rounded-2xl transition-all hover:bg-white/5"
+                    >
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon"></path></svg>
+                        <span x-show="sidebarOpen || window.innerWidth > 1024" class="text-[9px] font-black uppercase tracking-[0.2em]" x-text="item.label"></span>
+                    </button>
+                </template>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header class="h-24 bg-white/40 backdrop-blur-xl border-b border-black/5 flex items-center justify-between px-12 z-10">
+                <div class="flex items-center gap-8">
+                    <button @click="sidebarOpen = true" class="lg:hidden text-slate-800">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <div class="relative hidden md:block">
+                        <input type="text" placeholder="Search archives..." class="pl-12 pr-6 py-3 bg-white/70 border-none rounded-full w-80 font-serif-italic text-lg shadow-inner focus:ring-2 focus:ring-amber-500/20">
+                        <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-[9px] font-black uppercase tracking-widest text-amber-600">Head Tailor</p>
+                        <p class="font-serif-italic text-xl">Julian Vane</p>
+                    </div>
+                    <div class="zoom-img-container h-12 w-12 border-2 border-white shadow-lg rotate-3">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Julian" alt="avatar">
+                    </div>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-12 scrollbar-hide">
+                
+                <!-- Dashboard -->
+                <div x-show="tab === 'dashboard'" class="space-y-16 animate-float">
+                    <section class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+                        <div>
+                            <h2 class="text-6xl font-serif-italic text-slate-800">Gallery & Pulse</h2>
+                            <p class="text-slate-400 mt-2 font-serif-italic text-xl">The current landscape of the Vane Atelier.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-4">
+                            <div class="bg-white px-6 py-4 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4">
+                                <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Next Fitting: 2h 45m</span>
+                            </div>
+                            <button @click="scanTrends()" class="bg-white px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest border border-slate-200 shadow-sm flex items-center gap-3">
+                                <span :class="loadingTrend && 'animate-spin'">◌</span> Trend Radar
+                            </button>
+                            <button class="bg-slate-900 text-amber-50 px-10 py-4 rounded-full text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-xl">New Project +</button>
+                        </div>
+                    </section>
+
+                    <!-- Lookbook Slider -->
+                    <section class="space-y-6">
+                        <h3 class="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Seasonal Lookbook</h3>
+                        <div class="flex gap-8 overflow-x-auto pb-8 scrollbar-hide">
+                            <template x-for="item in lookbook">
+                                <div class="min-w-[320px] group cursor-pointer">
+                                    <div class="zoom-img-container aspect-[3/4] mb-4 shadow-2xl border-[8px] border-white">
+                                        <img :src="item.img" class="w-full h-full object-cover">
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <p class="font-serif-italic text-2xl text-slate-800" x-text="item.title"></p>
+                                        <span class="text-[10px] text-slate-300 font-bold italic">#000<span x-text="item.id"></span></span>
+                                    </div>
+                                    <p class="text-[9px] font-black uppercase tracking-widest text-amber-600 mt-1 italic">Atelier Concept</p>
+                                </div>
+                            </template>
+                        </div>
+                    </section>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                        <!-- Active Projects -->
+                        <div class="lg:col-span-2 silk-card p-12 rounded-[3.5rem] shadow-xl border border-white">
+                            <h3 class="text-2xl font-serif-italic mb-8 text-slate-400 border-b pb-4 flex justify-between">
+                                <span>Production Timeline</span>
+                                <span class="text-sm font-sans tracking-widest font-black text-slate-300 uppercase">Q4 2026</span>
+                            </h3>
+                            <div class="space-y-10">
+                                <template x-for="p in projects">
+                                    <div class="group">
+                                        <div class="flex justify-between items-end mb-3">
+                                            <div>
+                                                <span class="font-bold text-slate-800 text-xl" x-text="p.n"></span>
+                                                <div class="flex gap-3 mt-1">
+                                                    <p class="text-[10px] uppercase tracking-widest text-slate-400" x-text="p.status"></p>
+                                                    <p class="text-[10px] uppercase tracking-widest text-amber-600 font-bold" x-text="'Due: ' + p.deadline"></p>
+                                                </div>
+                                            </div>
+                                            <span class="font-serif-italic text-3xl text-amber-600" x-text="p.v + '%'"></span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                            <div class="bg-slate-900 h-full transition-all duration-1000 group-hover:bg-amber-500" :style="'width:' + p.v + '%'"></div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Virtual Fitting Silhouette -->
+                        <div class="space-y-8">
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-xl border border-white relative overflow-hidden text-center">
+                                <h4 class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-6">Virtual Drape Preview</h4>
+                                <div class="h-64 flex items-center justify-center mb-6">
+                                    <svg class="w-full h-full text-slate-100" viewBox="0 0 100 200" fill="currentColor">
+                                        <path d="M50 10C55 10 60 15 60 20C60 25 55 30 50 30C45 30 40 25 40 20C40 15 45 10 50 10ZM30 40C40 35 60 35 70 40L80 100C80 110 70 115 65 110L60 180H40L35 110C30 115 20 110 20 100L30 40Z" />
+                                    </svg>
+                                    <div class="absolute inset-x-10 bottom-24 flex gap-2 justify-center">
+                                        <template x-for="mat in ['Silk', 'Wool', 'Tulle']">
+                                            <button @click="selectedDrape = mat" :class="selectedDrape === mat ? 'bg-amber-400' : 'bg-slate-100 text-slate-400'" class="px-3 py-1 rounded-full text-[8px] font-black uppercase" x-text="mat"></button>
+                                        </template>
+                                    </div>
+                                </div>
+                                <p class="font-serif-italic text-xl text-slate-800">Draping <span x-text="selectedDrape"></span> Silhouette</p>
+                            </div>
+                            
+                            <!-- Oracle Insight -->
+                            <div class="bg-slate-900 rounded-[2.5rem] p-12 text-white shadow-2xl relative">
+                                <h3 class="text-2xl font-serif-italic mb-8 text-amber-400">Oracle Insight</h3>
+                                <div class="font-serif-italic text-xl text-slate-300 min-h-[140px]">
+                                    <p x-show="!aiPlan">"The texture of the market is shifting toward sustainable organics, Julian."</p>
+                                    <p x-show="aiPlan" x-text="aiPlan" class="text-white italic leading-relaxed"></p>
+                                </div>
+                                <button 
+                                    @click="consultOracle()" 
+                                    :disabled="loadingOracle" 
+                                    class="mt-10 w-full py-5 bg-amber-400 text-slate-900 hover:bg-amber-300 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-3 active:scale-95 transition-all shadow-lg"
+                                >
+                                    <span x-show="!loadingOracle">Consult Oracle ✨</span>
+                                    <div x-show="loadingOracle" class="spinner !border-slate-900 !border-t-white"></div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Studio -->
+                <div x-show="tab === 'studio'" class="flex flex-col xl:flex-row gap-16">
+                    <div class="w-full xl:w-[450px] space-y-8">
+                        <div class="silk-card p-12 rounded-[3.5rem] shadow-xl border border-white">
+                            <h2 class="text-5xl font-serif-italic mb-8">Concept</h2>
+                            <textarea 
+                                x-model="designPrompt"
+                                class="w-full h-56 p-10 bg-slate-50 border-none rounded-3xl font-serif-italic text-2xl resize-none focus:ring-2 focus:ring-amber-500/20 shadow-inner placeholder:opacity-40" 
+                                placeholder="E.g., A heavy wool coat with structured shoulders and architectural draping..."
+                            ></textarea>
+                            
+                            <button 
+                                @click="manifestDesign()" 
+                                :disabled="loadingDesign"
+                                class="w-full mt-8 py-6 bg-slate-900 text-amber-50 rounded-2xl font-black text-xs uppercase tracking-[0.3em] shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all"
+                            >
+                                <span x-show="!loadingDesign">Draft Blueprint ✨</span>
+                                <div x-show="loadingDesign" class="spinner"></div>
+                            </button>
+                        </div>
+
+                        <!-- Technical Card -->
+                        <div x-show="technicalSpec" class="bg-white p-10 rounded-[3rem] shadow-lg border border-slate-100 animate-float">
+                            <h4 class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-6">Technical Fabrication Note</h4>
+                            <p class="font-serif-italic text-2xl text-slate-700 italic" x-text="technicalSpec"></p>
+                            <div class="flex gap-3 mt-10">
+                                <div class="h-12 flex-1 rounded-full bg-slate-900 shadow-inner"></div>
+                                <div class="h-12 flex-1 rounded-full bg-amber-500 shadow-inner"></div>
+                                <div class="h-12 flex-1 rounded-full bg-amber-100 shadow-inner"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 space-y-12">
+                        <!-- Zoom Inspection View -->
+                        <div 
+                            :class="magnifyMode ? 'magnify-active border-amber-400' : 'border-white'"
+                            class="zoom-img-container aspect-video bg-white border-[14px] shadow-2xl relative group transition-colors duration-500"
+                        >
+                            <div class="absolute top-6 right-6 z-20 flex gap-3">
+                                <button 
+                                    @click="magnifyMode = !magnifyMode" 
+                                    :class="magnifyMode ? 'bg-amber-400 text-slate-900' : 'bg-black/50 text-white'"
+                                    class="px-5 py-2 rounded-full font-black text-[10px] uppercase tracking-widest backdrop-blur-md transition-all shadow-xl"
+                                >
+                                    <span x-text="magnifyMode ? 'Disable Magnifier' : 'Enable Magnifier 🔍'"></span>
+                                </button>
+                                <button class="bg-black/50 text-white p-2 rounded-full backdrop-blur-md">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                </button>
+                            </div>
+
+                            <div x-show="!generatedImage && !loadingDesign" class="absolute inset-0 flex flex-col items-center justify-center opacity-10">
+                                <svg class="w-24 h-24 mb-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6h2v6zm0-8h-2V7h2v2zm4 8h-2V7h2v10z"/></svg>
+                                <p class="font-serif-italic text-3xl">Awaiting Muse</p>
+                            </div>
+                            
+                            <div x-show="loadingDesign" class="absolute inset-0 flex items-center justify-center bg-white/60 z-10 backdrop-blur-md">
+                                <div class="flex flex-col items-center gap-6">
+                                    <div class="spinner !w-16 !h-16 !border-4"></div>
+                                    <p class="font-serif-italic text-2xl animate-pulse text-slate-800">Manifesting Silhouettes...</p>
+                                </div>
+                            </div>
+
+                            <img :src="generatedImage || 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&q=80&w=2000'" class="w-full h-full object-cover">
+                        </div>
+                        
+                        <!-- Archive Moodboard -->
+                        <div class="grid grid-cols-3 gap-8">
+                            <template x-for="img in [
+                                'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=600',
+                                'https://images.unsplash.com/photo-1445205170230-053b830c6050?auto=format&fit=crop&q=80&w=600',
+                                'https://images.unsplash.com/photo-1475180098004-ca77a6524855?auto=format&fit=crop&q=80&w=600'
+                            ]">
+                                <div class="zoom-img-container h-56 bg-slate-200 shadow-xl">
+                                    <img :src="img" class="w-full h-full object-cover">
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inventory -->
+                <div x-show="tab === 'inventory'" class="animate-float space-y-16">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                        <div>
+                            <h2 class="text-6xl font-serif-italic">Supply Ledger</h2>
+                            <p class="text-slate-400 font-serif-italic text-xl mt-2">Vaulted materials and specialized trim archive.</p>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="bg-white px-10 py-5 rounded-full text-[10px] font-black uppercase tracking-widest border border-slate-100 shadow-lg">Portfolio Value: $84,200</div>
+                            <button class="bg-slate-900 text-amber-50 px-8 py-5 rounded-full text-[10px] font-black uppercase tracking-widest">Marketplace 🛒</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+                        <template x-for="item in inventory">
+                            <div class="silk-card rounded-[3.5rem] p-10 border border-white group relative overflow-hidden">
+                                <div class="zoom-img-container h-60 mb-8 shadow-inner border border-slate-100">
+                                    <img :src="item.img" class="w-full h-full object-cover">
+                                </div>
+                                <div class="flex justify-between items-start mb-6">
+                                    <div>
+                                        <h4 class="text-3xl font-serif-italic font-bold text-slate-900" x-text="item.n"></h4>
+                                        <p class="text-slate-400 text-sm mt-1" x-text="item.q + ' held in vault'"></p>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-full shadow-2xl border-2 border-white" :style="'background-color:' + item.hex"></div>
+                                </div>
+                                <div class="flex items-center justify-between pt-8 border-t border-slate-50">
+                                    <span class="text-2xl font-serif-italic text-slate-900" x-text="'$' + item.c + (item.n.includes('Rivets') ? ' /pc' : ' /m')"></span>
+                                    <button 
+                                        @click="buyMaterial(item)" 
+                                        class="bg-slate-900 text-amber-400 px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 hover:scale-105 active:scale-95 transition-all shadow-xl"
+                                    >
+                                        Consult ✨
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Notification Toast -->
+        <div 
+            x-show="notification" 
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-20"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-300"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="fixed bottom-12 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-14 py-6 rounded-[2.5rem] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.5)] z-[100] border border-white/20 font-serif-italic text-2xl flex items-center gap-6 max-w-[90vw] text-center"
+        >
+            <span class="text-amber-400 text-3xl">✧</span>
+            <span x-text="notification"></span>
+        </div>
+
+    </div>
+</body>
+</html>
